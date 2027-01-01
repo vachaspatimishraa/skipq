@@ -19,6 +19,7 @@ class _MallAppRootState extends State<MallAppRoot> {
   String _storeId = 'store-dm';
   String _tab = 'connect'; // connect | inventory | guards | appeals | logs
   bool _busy = false;
+  bool _showPassword = false;
   String? _error;
 
   List<Map<String, dynamic>> _products = [];
@@ -253,7 +254,18 @@ class _MallAppRootState extends State<MallAppRoot> {
                     const SizedBox(height: 16),
                     TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Mall Admin Email')),
                     const SizedBox(height: 10),
-                    TextField(controller: _pwCtrl, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
+                    TextField(
+                      controller: _pwCtrl,
+                      obscureText: !_showPassword,
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        suffixIcon: IconButton(
+                          tooltip: _showPassword ? 'Hide password' : 'Show password',
+                          icon: Icon(_showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
+                          onPressed: () => setState(() => _showPassword = !_showPassword),
+                        ),
+                      ),
+                    ),
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(

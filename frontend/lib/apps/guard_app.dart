@@ -21,6 +21,7 @@ class _GuardAppRootState extends State<GuardAppRoot> {
   final Set<String> _checkedBarcodes = {};
   List<Map<String, dynamic>> _bills = [];
   bool _busy = false;
+  bool _showPassword = false;
   String? _error;
 
   final _storeCodeCtrl = TextEditingController();
@@ -148,7 +149,18 @@ class _GuardAppRootState extends State<GuardAppRoot> {
                       const SizedBox(height: 12),
                       TextField(controller: _localIdCtrl, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Guard ID (e.g. G01)')),
                       const SizedBox(height: 12),
-                      TextField(controller: _pwCtrl, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
+                      TextField(
+                        controller: _pwCtrl,
+                        obscureText: !_showPassword,
+                        decoration: InputDecoration(
+                          labelText: 'Password',
+                          suffixIcon: IconButton(
+                            tooltip: _showPassword ? 'Hide password' : 'Show password',
+                            icon: Icon(_showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
+                            onPressed: () => setState(() => _showPassword = !_showPassword),
+                          ),
+                        ),
+                      ),
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(

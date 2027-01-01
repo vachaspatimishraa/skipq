@@ -24,19 +24,20 @@ class _AdminAppRootState extends State<AdminAppRoot> {
   String _adProvider = 'HYBRID';
   bool _adsEnabled = true;
   bool _busy = false;
+  bool _showPassword = false;
   String? _error;
 
   final _emailCtrl = TextEditingController();
   final _pwCtrl = TextEditingController();
-  final _msgTitleCtrl = TextEditingController(text: 'Hey {{name}}, special offer!');
-  final _msgBodyCtrl = TextEditingController(text: 'Skip the queue today and get flat ₹100 off via UPI.');
+  final _msgTitleCtrl = TextEditingController();
+  final _msgBodyCtrl = TextEditingController();
   String _targetUserId = 'ALL';
-  final _adUnitCtrl = TextEditingController(text: 'ca-app-pub-3940256099942544/6300978111');
-  final _adInterstitialCtrl = TextEditingController(text: 'ca-app-pub-3940256099942544/1033173712');
-  final _adCpmCtrl = TextEditingController(text: '180');
-  final _verCtrl = TextEditingController(text: '1.3.0');
-  final _apkCtrl = TextEditingController(text: 'https://skipq.com/downloads/skipq-latest.apk');
-  final _notesCtrl = TextEditingController(text: 'Performance improvements and bug fixes.');
+  final _adUnitCtrl = TextEditingController();
+  final _adInterstitialCtrl = TextEditingController();
+  final _adCpmCtrl = TextEditingController();
+  final _verCtrl = TextEditingController();
+  final _apkCtrl = TextEditingController();
+  final _notesCtrl = TextEditingController();
   bool _forceUpdate = false;
 
   @override
@@ -187,7 +188,18 @@ class _AdminAppRootState extends State<AdminAppRoot> {
                     const SizedBox(height: 16),
                     TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Super-Admin Email')),
                     const SizedBox(height: 10),
-                    TextField(controller: _pwCtrl, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
+                    TextField(
+                      controller: _pwCtrl,
+                      obscureText: !_showPassword,
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        suffixIcon: IconButton(
+                          tooltip: _showPassword ? 'Hide password' : 'Show password',
+                          icon: Icon(_showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
+                          onPressed: () => setState(() => _showPassword = !_showPassword),
+                        ),
+                      ),
+                    ),
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(

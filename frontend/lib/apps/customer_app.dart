@@ -30,6 +30,10 @@ class _CustomerAppRootState extends State<CustomerAppRoot> {
   _Stage _stage = _Stage.splash;
   int _navIndex = 0; // 0: Home, 1: Scan, 2: Cart, 3: Bills, 4: Profile
   bool _isSignup = false;
+  bool _signupOtpSent = false;
+  bool _showPassword = false;
+  String? _signupDevCode;
+  String? _signupInfo;
   bool _busy = false;
   String? _authError;
 
@@ -71,6 +75,7 @@ class _CustomerAppRootState extends State<CustomerAppRoot> {
   final _emailCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _pwCtrl = TextEditingController();
+  final _otpCtrl = TextEditingController();
   final _searchCtrl = TextEditingController();
   final _billSearchCtrl = TextEditingController();
   final _barcodeCtrl = TextEditingController();
@@ -90,6 +95,7 @@ class _CustomerAppRootState extends State<CustomerAppRoot> {
     _emailCtrl.dispose();
     _phoneCtrl.dispose();
     _pwCtrl.dispose();
+    _otpCtrl.dispose();
     _searchCtrl.dispose();
     _billSearchCtrl.dispose();
     _barcodeCtrl.dispose();
@@ -158,24 +164,59 @@ class _CustomerAppRootState extends State<CustomerAppRoot> {
     setState(() {
       _busy = true;
       _authError = null;
+      _signupInfo = null;
     });
     try {
-      final Map<String, dynamic> res;
-      if (_isSignup) {
-        res = await _api.signup(
+      if (_isSignup && !_signupOtpSent) {
+        // Step 1: Send 6-digit email verification OTP via Brevo before creating account
+        final otpRes = await _api.requestSignupOtp(
           name: _nameCtrl.text.trim(),
           email: _emailCtrl.text.trim(),
           phone: _phoneCtrl.text.trim(),
           password: _pwCtrl.text,
         );
+        if (!mounted) return;
+        setState(() {
+          _signupOtpSent = true;
+          _signupDevCode = otpRes['devCode']?.toString();
+          _signupInfo = otpRes['message']?.toString() ?? 'Verification code sent to your email.';
+        });
+        _toast(_signupInfo!);
+        return;
+      }
+
+      final Map<String, dynamic> res;
+      if (_isSignup && _signupOtpSent) {
+        // Step 2: Verify OTP & create account in Neon PostgreSQL
+        final code = _otpCtrl.text.trim();
+        if (code.length != 6) {
+          setState(() => _authError = 'Enter the 6-digit verification code sent to your email.');
+          return;
+        }
+        res = await _api.verifySignupOtp(email: _emailCtrl.text.trim(), code: code);
       } else {
         res = await _api.login(_emailCtrl.text.trim(), _pwCtrl.text);
       }
       _user = res['user'] as Map<String, dynamic>?;
+      _otpCtrl.clear();
+      _signupOtpSent = false;
+      _signupDevCode = null;
+      _signupInfo = null;
       if (!mounted) return;
       setState(() {
         _stage = _Stage.home;
         _navIndex = 0;
+        _bills = [];
+        _billsTotalSpend = 0;
+        _activeBill = null;
+        _activeQrToken = null;
+        _myFlags = [];
+        _trust = null;
+        _notifications = [];
+        _cart.clear();
+        _selectedStore = null;
+        _storeProducts = [];
+        _locationEnabled = false;
       });
       await _loadHomeData();
     } catch (e) {
@@ -490,9 +531,26 @@ class _CustomerAppRootState extends State<CustomerAppRoot> {
     await _api.saveToken('skipq_user_jwt', null);
     setState(() {
       _user = null;
+      _trust = null;
       _cart.clear();
       _selectedStore = null;
+      _storeProducts = [];
+      _stores = [];
+      _ads = [];
+      _notifications = [];
+      _myFlags = [];
+      _bills = [];
+      _billsTotalSpend = 0;
       _activeBill = null;
+      _activeQrToken = null;
+      _locationEnabled = false;
+      _lat = null;
+      _lng = null;
+      _signupOtpSent = false;
+      _signupDevCode = null;
+      _signupInfo = null;
+      _authError = null;
+      _otpCtrl.clear();
       _stage = _Stage.auth;
     });
   }
@@ -577,7 +635,13 @@ class _CustomerAppRootState extends State<CustomerAppRoot> {
                           children: [
                             Expanded(
                               child: InkWell(
-                                onTap: () => setState(() { _isSignup = false; _authError = null; }),
+                                onTap: () => setState(() {
+                                  _isSignup = false;
+                                  _signupOtpSent = false;
+                                  _signupDevCode = null;
+                                  _signupInfo = null;
+                                  _authError = null;
+                                }),
                                 child: Container(
                                   height: 50,
                                   alignment: Alignment.center,
@@ -607,28 +671,90 @@ class _CustomerAppRootState extends State<CustomerAppRoot> {
                           padding: const EdgeInsets.all(20),
                           child: Column(
                             children: [
-                              if (_isSignup) ...[
-                                TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Full name')),
-                                const SizedBox(height: 12),
-                                TextField(controller: _phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number')),
-                                const SizedBox(height: 12),
-                              ],
-                              TextField(controller: _emailCtrl, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email address')),
-                              const SizedBox(height: 12),
-                              TextField(controller: _pwCtrl, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
-                              if (!_isSignup)
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton(
-                                    onPressed: () => showSkipQForgotPasswordDialog(
-                                      context,
-                                      api: _api,
-                                      initialEmail: _emailCtrl.text.trim(),
-                                      onSuccess: (msg) => _toast(msg),
-                                    ),
-                                    child: const Text('Forgot password?', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                              if (_isSignup && _signupOtpSent) ...[
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: SkipQColors.secondaryContainer,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    _signupInfo ?? 'Enter the 6-digit OTP sent to ${_emailCtrl.text.trim()}.',
+                                    style: const TextStyle(fontSize: 12, color: SkipQColors.primary, fontWeight: FontWeight.w600),
                                   ),
                                 ),
+                                if (_signupDevCode != null) ...[
+                                  const SizedBox(height: 8),
+                                  Text('Local dev test OTP: $_signupDevCode', style: const TextStyle(fontSize: 11, color: SkipQColors.primary, fontWeight: FontWeight.w700)),
+                                ],
+                                const SizedBox(height: 14),
+                                TextField(
+                                  controller: _otpCtrl,
+                                  keyboardType: TextInputType.number,
+                                  maxLength: 6,
+                                  decoration: const InputDecoration(labelText: '6-digit email OTP', counterText: ''),
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    TextButton(
+                                      onPressed: _busy
+                                          ? null
+                                          : () => setState(() {
+                                                _signupOtpSent = false;
+                                                _otpCtrl.clear();
+                                                _authError = null;
+                                              }),
+                                      child: const Text('Change email', style: TextStyle(fontSize: 12)),
+                                    ),
+                                    TextButton(
+                                      onPressed: _busy
+                                          ? null
+                                          : () async {
+                                              setState(() => _signupOtpSent = false);
+                                              await _submitAuth();
+                                            },
+                                      child: const Text('Resend OTP', style: TextStyle(fontSize: 12)),
+                                    ),
+                                  ],
+                                ),
+                              ] else ...[
+                                if (_isSignup) ...[
+                                  TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Full name')),
+                                  const SizedBox(height: 12),
+                                  TextField(controller: _phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number (optional)')),
+                                  const SizedBox(height: 12),
+                                ],
+                                TextField(controller: _emailCtrl, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email address')),
+                                const SizedBox(height: 12),
+                                TextField(
+                                  controller: _pwCtrl,
+                                  obscureText: !_showPassword,
+                                  decoration: InputDecoration(
+                                    labelText: 'Password',
+                                    suffixIcon: IconButton(
+                                      tooltip: _showPassword ? 'Hide password' : 'Show password',
+                                      icon: Icon(_showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
+                                      onPressed: () => setState(() => _showPassword = !_showPassword),
+                                    ),
+                                  ),
+                                ),
+                                if (!_isSignup)
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton(
+                                      onPressed: () => showSkipQForgotPasswordDialog(
+                                        context,
+                                        api: _api,
+                                        initialEmail: _emailCtrl.text.trim(),
+                                        onSuccess: (msg) => _toast(msg),
+                                      ),
+                                      child: const Text('Forgot password?', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                    ),
+                                  ),
+                              ],
                               if (_authError != null) ...[
                                 const SizedBox(height: 10),
                                 Text(_authError!, style: const TextStyle(color: SkipQColors.error, fontSize: 12, fontWeight: FontWeight.w600)),
@@ -641,7 +767,14 @@ class _CustomerAppRootState extends State<CustomerAppRoot> {
                                   onPressed: _busy ? null : _submitAuth,
                                   child: _busy
                                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                                      : Text(_isSignup ? 'Create account' : 'Sign in', style: const TextStyle(fontWeight: FontWeight.w600)),
+                                      : Text(
+                                          !_isSignup
+                                              ? 'Sign in'
+                                              : _signupOtpSent
+                                                  ? 'Verify & Create Account'
+                                                  : 'Send Verification OTP',
+                                          style: const TextStyle(fontWeight: FontWeight.w600),
+                                        ),
                                 ),
                               ),
                             ],

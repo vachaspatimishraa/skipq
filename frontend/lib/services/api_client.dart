@@ -112,6 +112,31 @@ class SkipQApiClient {
     return res;
   }
 
+  Future<Map<String, dynamic>> requestSignupOtp({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+  }) =>
+      _post('/v1/auth/signup/request-otp', {
+        'name': name,
+        'email': email,
+        'phone': phone,
+        'password': password,
+      });
+
+  Future<Map<String, dynamic>> verifySignupOtp({
+    required String email,
+    required String code,
+  }) async {
+    final res = await _post('/v1/auth/signup/verify-otp', {
+      'email': email.trim(),
+      'code': code.trim(),
+    });
+    await saveToken('skipq_user_jwt', res['token']?.toString());
+    return res;
+  }
+
   Future<Map<String, dynamic>> signup({
     required String name,
     required String email,

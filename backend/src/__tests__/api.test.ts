@@ -512,4 +512,45 @@ describe('SkipQ Production-Ready API Integration Tests', () => {
     });
     expect(relogin.statusCode).toBe(401);
   });
+
+  it('requires email OTP verification before creating a new user and starts with empty data', async () => {
+    const reqOtp = await app.inject({
+      method: 'POST',
+      url: '/v1/auth/signup/request-otp',
+      payload: { name: 'Fresh User', email: 'fresh@skipq.in', phone: '9822222222', password: 'freshPassword1' }
+    });
+    expect(reqOtp.statusCode).toBe(200);
+    const code = reqOtp.json().devCode as string;
+    expect(code).toMatch(/^\d{6}$/);
+
+    // Account MUST NOT exist yet before verifying OTP!
+    const preLogin = await app.inject({
+      method: 'POST',
+      url: '/v1/auth/login',
+      payload: { email: 'fresh@skipq.in', password: 'freshPassword1' }
+    });
+    expect(preLogin.statusCode).toBe(401);
+
+    const badOtp = await app.inject({
+      method: 'POST',
+      url: '/v1/auth/signup/verify-otp',
+      payload: { email: 'fresh@skipq.in', code: '000000' }
+    });
+    expect(badOtp.statusCode).toBe(400);
+
+    const verify = await app.inject({
+      method: 'POST',
+      url: '/v1/auth/signup/verify-otp',
+      payload: { email: 'fresh@skipq.in', code }
+    });
+    expect(verify.statusCode).toBe(201);
+    const token = verify.json().token as string;
+
+    const bills = await app.inject({ method: 'GET', url: '/v1/bills', headers: { authorization: `Bearer ${token}` } });
+    const flags = await app.inject({ method: 'GET', url: '/v1/customer/flags', headers: { authorization: `Bearer ${token}` } });
+    const notifs = await app.inject({ method: 'GET', url: '/v1/customer/notifications', headers: { authorization: `Bearer ${token}` } });
+    expect(bills.json().items.length).toBe(0);
+    expect(flags.json().items.length).toBe(0);
+    expect(notifs.json().items.length).toBe(0);
+  });
 });

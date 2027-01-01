@@ -22,7 +22,7 @@ import { logger } from './logger.js';
 import { db, type GuardRecord, type OrderRecord, type StoreRecord } from './store/data-store.js';
 import { pgStore } from './store/postgres-store.js';
 import { cache, getBreakerState, getStoreBreaker, testStoreConnection } from './adapters/inventory-adapter.js';
-import { isBrevoConfigured, sendPasswordResetEmail } from './services/email.js';
+import { isBrevoConfigured, sendPasswordResetEmail, sendSignupOtpEmail } from './services/email.js';
 import {
   createRazorpayOrder,
   isDemoCheckoutAllowed,
@@ -171,8 +171,99 @@ export async function buildServer(opts: { enableRateLimit?: boolean } = {}) {
     return registry.metrics();
   });
 
-  // ---------- AUTH ROUTES ----------
+  // ---------- AUTH ROUTES (2-Step Email OTP Signup!) ----------
+  const pendingSignups = new Map<
+    string,
+    { name: string; phone: string; passwordHash: string; code: string; expiresAt: number }
+  >();
+
+  app.post('/v1/auth/signup/request-otp', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const schema = z.object({
+      name: z.string().min(2, 'Enter your full name').max(80),
+      email: z.string().email('Enter a valid email address'),
+      phone: z.string().max(20).optional(),
+      password: z.string().min(4, 'Password must be at least 4 characters').max(128)
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: parsed.error.issues[0]?.message || 'Invalid signup details' });
+    }
+
+    const emailKey = parsed.data.email.trim().toLowerCase();
+    const exists = [...db.users.values()].some((u) => u.email.toLowerCase() === emailKey);
+    if (exists) return reply.code(409).send({ error: 'An account with this email already exists' });
+
+    const code = crypto.randomInt(100000, 999999).toString();
+    const passwordHash = await hashPassword(parsed.data.password);
+    pendingSignups.set(emailKey, {
+      name: parsed.data.name.trim(),
+      phone: parsed.data.phone?.trim() || '',
+      passwordHash,
+      code,
+      expiresAt: Date.now() + 10 * 60 * 1000
+    });
+
+    const emailSent = await sendSignupOtpEmail(emailKey, parsed.data.name.trim(), code);
+    const devCode = !emailSent && config.NODE_ENV !== 'production' ? code : undefined;
+
+    if (!emailSent && config.NODE_ENV === 'production') {
+      return reply.code(503).send({ error: 'Could not send verification email right now. Please try again.' });
+    }
+
+    return {
+      ok: true,
+      message: 'We sent a 6-digit verification code to your email (valid for 10 minutes).',
+      ...(devCode ? { devCode } : {})
+    };
+  });
+
+  app.post('/v1/auth/signup/verify-otp', { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const schema = z.object({
+      email: z.string().email(),
+      code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit verification code')
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: parsed.error.issues[0]?.message || 'Invalid OTP payload' });
+    }
+
+    const emailKey = parsed.data.email.trim().toLowerCase();
+    const pending = pendingSignups.get(emailKey);
+    if (!pending || pending.code !== parsed.data.code || pending.expiresAt < Date.now()) {
+      return reply.code(400).send({ error: 'Invalid or expired verification code' });
+    }
+
+    const already = [...db.users.values()].some((u) => u.email.toLowerCase() === emailKey);
+    if (already) {
+      pendingSignups.delete(emailKey);
+      return reply.code(409).send({ error: 'An account with this email already exists' });
+    }
+
+    const user = {
+      id: `usr-${Date.now()}`,
+      email: emailKey,
+      phone: pending.phone,
+      name: pending.name,
+      role: 'CUSTOMER' as Role,
+      passwordHash: pending.passwordHash,
+      isBanned: false,
+      createdAt: new Date().toISOString()
+    };
+    pendingSignups.delete(emailKey);
+    db.users.set(user.id, user);
+    db.persist();
+    const token = signToken({ sub: user.id, role: user.role, name: user.name });
+    setSessionCookie(reply, token);
+    return reply.code(201).send({
+      token,
+      user: { id: user.id, name: user.name, email: user.email, phone: user.phone, role: user.role }
+    });
+  });
+
   app.post('/v1/auth/signup', { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }, async (req, reply) => {
+    if (config.NODE_ENV === 'production') {
+      return reply.code(403).send({ error: 'Email OTP verification is required to create an account.' });
+    }
     const schema = z.object({
       name: z.string().min(2).max(80),
       email: z.string().email(),
@@ -1159,8 +1250,10 @@ export async function buildServer(opts: { enableRateLimit?: boolean } = {}) {
   // ---------- PERSONALIZED BROADCASTS (ZOMATO/SWIGGY STYLE) & AD NETWORK CONFIG ----------
   app.get('/v1/customer/notifications', { preHandler: requireAuth(['CUSTOMER']) }, async (req) => {
     const user = db.users.get(req.authUser!.sub);
+    const createdAt = user?.createdAt ?? '';
     const items = db.notifications
-      .filter((n) => n.userId === 'ALL' || n.userId === req.authUser!.sub)
+      // New users never inherit old broadcasts sent before they signed up!
+      .filter((n) => n.userId === req.authUser!.sub || (n.userId === 'ALL' && n.sentAt >= createdAt))
       .map((n) => ({
         ...n,
         title: n.title.replace(/\{\{name\}\}/g, user?.name || 'Shopper'),

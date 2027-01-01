@@ -43,6 +43,8 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
 
   bool _codeSent = false;
   bool _busy = false;
+  bool _showNewPw = false;
+  bool _showConfirmPw = false;
   String? _error;
   String? _info;
   String? _devCode;
@@ -176,14 +178,26 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
                 const SizedBox(height: 10),
                 TextField(
                   controller: _newPwCtrl,
-                  obscureText: true,
-                  decoration: const InputDecoration(labelText: 'New password'),
+                  obscureText: !_showNewPw,
+                  decoration: InputDecoration(
+                    labelText: 'New password',
+                    suffixIcon: IconButton(
+                      icon: Icon(_showNewPw ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
+                      onPressed: () => setState(() => _showNewPw = !_showNewPw),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _confirmPwCtrl,
-                  obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Confirm new password'),
+                  obscureText: !_showConfirmPw,
+                  decoration: InputDecoration(
+                    labelText: 'Confirm new password',
+                    suffixIcon: IconButton(
+                      icon: Icon(_showConfirmPw ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
+                      onPressed: () => setState(() => _showConfirmPw = !_showConfirmPw),
+                    ),
+                  ),
                 ),
               ],
               if (_error != null) ...[

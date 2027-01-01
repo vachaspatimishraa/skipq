@@ -17,7 +17,7 @@ services:
       - key: COOKIE_SECURE
         value: "true"
       - key: SEED_DEMO_DATA
-        value: "true" # Change to "false" after showcase pilot
+        value: "false" # Empty clean slate — real founder creates malls, guards & ads
       - key: ALLOW_DEMO_CHECKOUT
         value: "true" # Change to "false" once Razorpay live keys are added
       - key: DATABASE_URL
