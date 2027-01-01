@@ -217,6 +217,31 @@ export class SkipQRepository {
     }
   }
 
+  private async ensureSuperAdminFromEnv(): Promise<void> {
+    if (!config.SUPER_ADMIN_EMAIL || !config.SUPER_ADMIN_PASSWORD) return;
+    const emailLower = config.SUPER_ADMIN_EMAIL.toLowerCase();
+    const superHash = await hashPassword(config.SUPER_ADMIN_PASSWORD);
+    const existingByEmail = [...this.users.values()].find((u) => u.email.toLowerCase() === emailLower);
+    if (existingByEmail) {
+      existingByEmail.role = 'SUPER_ADMIN';
+      existingByEmail.passwordHash = superHash;
+      existingByEmail.isBanned = false;
+    } else {
+      this.users.set('usr-super-env', {
+        id: 'usr-super-env',
+        email: emailLower,
+        phone: '+91 0000000000',
+        name: 'SkipQ Founder',
+        role: 'SUPER_ADMIN',
+        passwordHash: superHash,
+        isBanned: false,
+        createdAt: new Date().toISOString()
+      });
+    }
+    this.persist();
+    logger.info({ email: emailLower }, 'Synced SUPER_ADMIN account from environment variables');
+  }
+
   async seed(): Promise<void> {
     if (this.seeded) return;
     this.seeded = true;
@@ -227,6 +252,7 @@ export class SkipQRepository {
       const existing = await pgStore.load();
       if (existing && (existing.users?.length > 0 || existing.stores?.length > 0)) {
         this.hydrate(existing);
+        await this.ensureSuperAdminFromEnv();
         logger.info(
           { stores: this.stores.size, users: this.users.size, orders: this.orders.size },
           'Hydrated SkipQ state from PostgreSQL'
@@ -238,18 +264,7 @@ export class SkipQRepository {
     // In production without SEED_DEMO_DATA, never auto-create weak demo passwords!
     if (config.NODE_ENV === 'production' && !config.SEED_DEMO_DATA) {
       if (config.SUPER_ADMIN_EMAIL && config.SUPER_ADMIN_PASSWORD) {
-        const superHash = await hashPassword(config.SUPER_ADMIN_PASSWORD);
-        this.users.set('usr-super', {
-          id: 'usr-super',
-          email: config.SUPER_ADMIN_EMAIL.toLowerCase(),
-          phone: '+91 0000000000',
-          name: 'SkipQ Founder',
-          role: 'SUPER_ADMIN',
-          passwordHash: superHash,
-          isBanned: false,
-          createdAt: new Date().toISOString()
-        });
-        logger.info({ email: config.SUPER_ADMIN_EMAIL }, 'Bootstrapped production Super-Admin');
+        await this.ensureSuperAdminFromEnv();
       } else {
         logger.warn('Production started with no SUPER_ADMIN_EMAIL/PASSWORD and SEED_DEMO_DATA=false');
       }
