@@ -1232,6 +1232,71 @@ class _CustomerAppRootState extends State<CustomerAppRoot> {
     );
   }
 
+  void _showLegalSheet({required bool isPrivacy}) {
+    final title = isPrivacy ? 'Privacy Policy' : 'Terms & Conditions';
+    final url = isPrivacy
+        ? 'https://skipq-eight.vercel.app/privacy.html'
+        : 'https://skipq-eight.vercel.app/terms.html';
+    final sections = isPrivacy
+        ? const [
+            ('1. Data We Collect', 'Account info (name, email, optional phone with Argon2id password hashing), real-time camera access strictly for barcode/QR scanning (never recorded or uploaded), optional GPS location to sort nearby malls, purchase/e-bill history, and anonymized cross-store trust flag counts.'),
+            ('2. How We Use Your Data', 'To sign you in, find participating SkipQ malls, generate e-bills, verify exits, send password-reset OTPs (via Brevo), and show personalized in-app offers and notifications.'),
+            ('3. Data Security', 'Production traffic uses HTTPS/TLS. Passwords use Argon2id hashing, store API keys use AES-256-GCM encryption, and rotating e-bill QR codes use HMAC-SHA256 signatures.'),
+            ('4. Account & Data Deletion', 'Delete your account anytime under Profile → Delete My Account & Data. Your personal profile is deleted immediately; past store invoice totals are anonymized for GST/tax compliance.'),
+            ('5. Contact & Grievance Officer', 'For privacy requests or flag appeals: support@skipq.com'),
+          ]
+        : const [
+            ('1. Using SkipQ', 'SkipQ enables self-checkout at participating supermarkets and malls. Product prices, taxes, stock availability, and fulfillment are provided directly by each store.'),
+            ('2. Accurate Scanning & Exit Verification', 'Shoppers must scan every item placed in their bag/cart before leaving. Guards verify your rotating e-bill QR code at the exit. Discrepancies may trigger an anonymized account flag across participating stores, which you can appeal under Profile.'),
+            ('3. Payments & Demo Mode', 'Live UPI payments are processed via authorized payment gateways (e.g., Razorpay). If a checkout is labeled Demo, no real funds are charged and the bill carries no monetary value.'),
+            ('4. Store Accounts & Abuse', 'Mall admins manage store-scoped guard logins and inventory APIs. Attempting to bypass verification or tamper with QR codes may result in account suspension.'),
+            ('5. Contact', 'Questions? Email support@skipq.com'),
+          ];
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.72,
+        minChildSize: 0.45,
+        maxChildSize: 0.92,
+        builder: (context, scrollCtrl) => SafeArea(
+          child: ListView(
+            controller: scrollCtrl,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            children: [
+              Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: SkipQColors.primary)),
+              const SizedBox(height: 4),
+              const Text('Effective Date: January 1, 2027 • DPDP Act, 2023 Aligned', style: TextStyle(fontSize: 12, color: SkipQColors.textSecondary)),
+              const Divider(height: 24),
+              ...sections.map((s) => Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s.$1, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: SkipQColors.onSurface)),
+                        const SizedBox(height: 4),
+                        Text(s.$2, style: const TextStyle(fontSize: 13, height: 1.45, color: SkipQColors.onSurfaceVariant)),
+                      ],
+                    ),
+                  )),
+              const Divider(height: 20),
+              Text('Web copy: $url', style: const TextStyle(fontSize: 11, color: SkipQColors.textSecondary)),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildProfileTab() {
     final activeFlags = (_trust?['activeFlags'] as num?)?.toInt() ?? 0;
     return ListView(
@@ -1284,7 +1349,39 @@ class _CustomerAppRootState extends State<CustomerAppRoot> {
                     : null,
               ),
             )),
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
+        const Padding(
+          padding: EdgeInsets.only(left: 4, bottom: 8),
+          child: Text('Settings & Legal', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: SkipQColors.textSecondary)),
+        ),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.description_outlined, color: SkipQColors.primary),
+                title: const Text('Terms & Conditions', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                trailing: const Icon(Icons.chevron_right_rounded, color: SkipQColors.textSecondary),
+                onTap: () => _showLegalSheet(isPrivacy: false),
+              ),
+              const Divider(height: 1, indent: 56),
+              ListTile(
+                leading: const Icon(Icons.privacy_tip_outlined, color: SkipQColors.primary),
+                title: const Text('Privacy Policy', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                trailing: const Icon(Icons.chevron_right_rounded, color: SkipQColors.textSecondary),
+                onTap: () => _showLegalSheet(isPrivacy: true),
+              ),
+              const Divider(height: 1, indent: 56),
+              ListTile(
+                leading: const Icon(Icons.system_update_outlined, color: SkipQColors.primary),
+                title: const Text('Check for Updates', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                subtitle: const Text('Version $_appVersion', style: TextStyle(fontSize: 11)),
+                trailing: const Icon(Icons.chevron_right_rounded, color: SkipQColors.textSecondary),
+                onTap: _checkRemoteUpdate,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(foregroundColor: SkipQColors.error, side: const BorderSide(color: SkipQColors.error)),
           icon: const Icon(Icons.logout_rounded),
@@ -1324,14 +1421,6 @@ class _CustomerAppRootState extends State<CustomerAppRoot> {
               }
             }
           },
-        ),
-        const SizedBox(height: 12),
-        const Center(
-          child: Text(
-            'Privacy Policy: skipq.com/privacy.html • Terms: skipq.com/terms.html',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: SkipQColors.textSecondary),
-          ),
         ),
       ],
     );
