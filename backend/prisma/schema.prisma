@@ -1,0 +1,221 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  GUARD
+  MALL_ADMIN
+  SUPER_ADMIN
+}
+
+enum StoreAdapterMode {
+  REST_V2
+  GRAPHQL
+  CSV_FALLBACK
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  EXIT_APPROVED
+  FLAGGED
+  REFUNDED
+}
+
+enum FlagStatus {
+  ACTIVE
+  APPEALED
+  CLEARED
+  UPHELD
+}
+
+enum UpdateMode {
+  OPTIONAL
+  FORCE
+}
+
+model Store {
+  id              String           @id @default(cuid())
+  code            String           @unique
+  name            String
+  branch          String
+  category        String
+  lat             Float            @default(28.5700)
+  lng             Float            @default(77.3210)
+  adapterMode     StoreAdapterMode @default(REST_V2)
+  apiEndpoint     String?
+  apiKeyEncrypted String?
+  fieldMapping    Json
+  isActive        Boolean          @default(true)
+  commissionPct   Decimal          @default(1.5)
+  createdAt       DateTime         @default(now())
+
+  guards          Guard[]
+  products        Product[]
+  orders          Order[]
+  flags           TrustFlag[]
+  syncLogs        SyncLog[]
+}
+
+model Guard {
+  id                String   @id @default(cuid())
+  storeId           String
+  store             Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  localId           String
+  displayId         String   @unique
+  fullName          String
+  assignedGate      String
+  shift             String
+  passwordHash      String
+  mustResetPassword Boolean  @default(true)
+  isActive          Boolean  @default(true)
+  checksToday       Int      @default(0)
+  createdAt         DateTime @default(now())
+
+  @@unique([storeId, localId])
+  @@index([storeId, isActive])
+}
+
+model User {
+  id           String      @id @default(cuid())
+  email        String?     @unique
+  phone        String?     @unique
+  name         String
+  passwordHash String?
+  role         Role        @default(CUSTOMER)
+  isBanned     Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+
+  orders       Order[]
+  flags        TrustFlag[]
+}
+
+model Product {
+  id         String  @id @default(cuid())
+  storeId    String
+  store      Store   @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  barcode    String
+  name       String
+  category   String
+  price      Int
+  mrp        Int
+  gstPct     Float   @default(0)
+  stock      Int     @default(0)
+  imageUrl   String?
+  isWeighted Boolean @default(false)
+
+  @@unique([storeId, barcode])
+  @@index([storeId, category])
+}
+
+model Order {
+  id             String      @id @default(cuid())
+  billNumber     String      @unique
+  storeId        String
+  store          Store       @relation(fields: [storeId], references: [id])
+  userId         String
+  user           User        @relation(fields: [userId], references: [id])
+  status         OrderStatus @default(PENDING_PAYMENT)
+  totalAmount    Int
+  gstAmount      Float
+  savingsAmount  Int
+  upiApp         String?
+  upiRef         String?
+  qrSecretHash   String
+  exitApprovedAt DateTime?
+  exitGuardId    String?
+  idempotencyKey String      @unique
+  createdAt      DateTime    @default(now())
+
+  items          OrderItem[]
+  flags          TrustFlag[]
+
+  @@index([storeId, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model OrderItem {
+  id      String @id @default(cuid())
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  barcode String
+  name    String
+  qty     Int
+  price   Int
+  gstPct  Float
+}
+
+model TrustFlag {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id])
+  storeId     String
+  store       Store      @relation(fields: [storeId], references: [id])
+  orderId     String
+  order       Order      @relation(fields: [orderId], references: [id])
+  guardId     String
+  reason      String
+  note        String
+  evidenceUrl String?
+  appealText  String?
+  status      FlagStatus @default(ACTIVE)
+  createdAt   DateTime   @default(now())
+
+  @@index([userId, status])
+  @@index([storeId, status])
+}
+
+model AdCampaign {
+  id          String   @id @default(cuid())
+  title       String
+  subtitle    String
+  imageUrl    String?
+  ctaLabel    String
+  targetUrl   String
+  targetCity  String?
+  targetStore String?
+  isActive    Boolean  @default(true)
+  impressions Int      @default(0)
+  clicks      Int      @default(0)
+  cpmRate     Int      @default(120)
+  createdAt   DateTime @default(now())
+}
+
+model AppRelease {
+  id           String     @id @default(cuid())
+  platform     String
+  latestVer    String
+  minVer       String
+  updateMode   UpdateMode @default(OPTIONAL)
+  releaseNotes String
+  playStoreUrl String
+  apkDirectUrl String
+  isActive     Boolean    @default(true)
+  publishedAt  DateTime   @default(now())
+}
+
+model IdempotencyRecord {
+  key          String   @id
+  responseJson Json
+  statusCode   Int
+  createdAt    DateTime @default(now())
+}
+
+model SyncLog {
+  id        String   @id @default(cuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  event     String
+  detail    String
+  status    String
+  latencyMs Int
+  createdAt DateTime @default(now())
+
+  @@index([storeId, createdAt(sort: Desc)])
+}

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkipQ — Privacy Policy</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <style>
+    :root { --primary:#005440; --bg:#FAFAF8; --border:#E5E4DE; --text:#1c1b1b; --muted:#6B6B66; }
+    body { font-family:'Hanken Grotesk', system-ui, sans-serif; background:var(--bg); color:var(--text); margin:0; line-height:1.6; }
+    .wrap { max-width:820px; margin:0 auto; padding:32px 20px 60px; }
+    a { color:var(--primary); }
+    h1 { color:var(--primary); font-size:32px; margin-bottom:6px; }
+    h2 { color:var(--primary); font-size:20px; margin-top:26px; }
+    .card { background:#fff; border:1px solid var(--border); border-radius:16px; padding:26px; margin-top:16px; }
+    .muted { color:var(--muted); font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p><a href="/">← Back to SkipQ</a></p>
+    <h1>Privacy Policy</h1>
+    <p class="muted">Effective Date: January 1, 2027 • Aligned with India's DPDP Act, 2023 &amp; Google Play Policies</p>
+    <div class="card">
+      <h2>1. Data We Collect</h2>
+      <ul>
+        <li><strong>Account Info:</strong> Name, email address, and optional phone number (passwords hashed with Argon2id).</li>
+        <li><strong>Camera Access:</strong> Used strictly in real time to scan product barcodes and exit-bill QR codes. Camera images are never recorded or uploaded.</li>
+        <li><strong>Location Access:</strong> Approximate/fine GPS used only when you tap "Enable Location" to sort participating nearby malls by distance.</li>
+        <li><strong>Purchase &amp; E-Bill History:</strong> Items scanned, totals, GST breakdown, payment reference, and exit approval status.</li>
+        <li><strong>Cross-Store Trust Flags:</strong> Participating stores see only an anonymized flag count/status (never your email or phone number across stores).</li>
+      </ul>
+      <h2>2. How We Use Your Data</h2>
+      <p>We use your data to authenticate your account, show nearby SkipQ malls, generate e-bills, verify exits, send password-reset OTPs (via Brevo), and deliver personalized offers/notifications inside the app.</p>
+      <h2>3. Data Security</h2>
+      <p>All traffic uses HTTPS/TLS in production. Passwords use Argon2id hashing, store API keys use AES-256-GCM encryption, and rotating e-bill QR codes use HMAC-SHA256 signatures.</p>
+      <h2>4. Account &amp; Data Deletion</h2>
+      <p>You can permanently delete your SkipQ account anytime inside the app: <strong>Profile → Delete My Account &amp; Data</strong>. Personal identifiers (name, email, phone, password) are deleted immediately. Historical store invoice line totals are anonymized to comply with tax/GST record-keeping laws.</p>
+      <h2>5. Contact &amp; Grievance Officer</h2>
+      <p>For privacy requests or flag appeals, contact: <strong>support@skipq.com</strong></p>
+    </div>
+  </div>
+</body>
+</html>

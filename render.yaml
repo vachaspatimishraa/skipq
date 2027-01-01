@@ -1,0 +1,48 @@
+# SkipQ — Free Tier Render Blueprint (Backend API)
+# Connect GitHub repo on https://render.com -> New -> Blueprint
+services:
+  - type: web
+    name: skipq-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SEED_DEMO_DATA
+        value: "true" # Change to "false" after showcase pilot
+      - key: ALLOW_DEMO_CHECKOUT
+        value: "true" # Change to "false" once Razorpay live keys are added
+      - key: DATABASE_URL
+        sync: false # Paste Neon PostgreSQL connection string (?sslmode=require)
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECRET
+        generateValue: true
+      - key: QR_HMAC_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY_HEX
+        sync: false # Generate 64 hex chars: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+      - key: ALLOWED_ORIGINS
+        sync: false # e.g. https://skipq.vercel.app,https://skipq-mall.vercel.app,https://skipq-admin.vercel.app
+      - key: BREVO_API_KEY
+        sync: false # Free key from app.brevo.com -> SMTP & API
+      - key: EMAIL_FROM
+        sync: false # Verified sender email in Brevo
+      - key: RAZORPAY_KEY_ID
+        sync: false # Optional for live UPI payments
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: SUPER_ADMIN_EMAIL
+        sync: false # Required when SEED_DEMO_DATA=false
+      - key: SUPER_ADMIN_PASSWORD
+        sync: false # Min 8 chars, required when SEED_DEMO_DATA=false

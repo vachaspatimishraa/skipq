@@ -1,0 +1,56 @@
+# ----------------------------------------------------
+# Agent Co-Working & Local Planning Markdown Files
+# ----------------------------------------------------
+design.md
+roadmap.md
+progress.md
+memory.md
+plan.md
+DESIGN.md
+ROADMAP.md
+PROGRESS.md
+MEMORY.md
+PLAN.md
+AGENTS.md
+CLAUDE.md
+.agents/
+
+# ----------------------------------------------------
+# Environment & Secrets
+# ----------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+key.properties
+**/key.properties
+
+# ----------------------------------------------------
+# Dependencies & Build Outputs
+# ----------------------------------------------------
+node_modules/
+site/downloads/*.apk
+.pnpm-store/
+.turbo/
+.next/
+dist/
+build/
+out/
+coverage/
+.expo/
+android/app/build/
+ios/Pods/
+
+# ----------------------------------------------------
+# Logs, Caches & OS Files
+# ----------------------------------------------------
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

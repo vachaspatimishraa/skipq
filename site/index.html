@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkipQ — Walk in. Scan. Pay via UPI. Skip the queue.</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <style>
+    :root { --primary:#005440; --container:#0f6e56; --mint:#9aedcf; --bg:#FAFAF8; --border:#E5E4DE; --text:#1c1b1b; --muted:#6B6B66; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:'Hanken Grotesk', system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    .wrap { max-width:1080px; margin:0 auto; padding:24px 20px; }
+    nav { display:flex; justify-content:space-between; align-items:center; padding-bottom:20px; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:22px; color:var(--primary); }
+    .logo { width:38px; height:38px; border-radius:10px; object-fit:cover; display:block; }
+    .hero { background:var(--container); color:#fff; border-radius:24px; padding:52px 36px; display:grid; gap:20px; }
+    .tag { display:inline-block; width:fit-content; font-size:12px; letter-spacing:1.6px; text-transform:uppercase; color:var(--mint); background:rgba(255,255,255,.12); padding:6px 12px; border-radius:999px; }
+    h1 { font-size:clamp(32px,5vw,52px); line-height:1.1; font-weight:800; max-width:720px; }
+    .hero p { font-size:17px; color:rgba(255,255,255,.86); max-width:600px; }
+    .btns { display:flex; flex-wrap:wrap; gap:12px; padding-top:8px; }
+    .btn { display:inline-flex; align-items:center; gap:8px; padding:14px 22px; border-radius:12px; font-weight:700; font-size:14px; text-decoration:none; }
+    .btn-w { background:#fff; color:var(--primary); }
+    .btn-o { border:1.5px solid var(--mint); color:var(--mint); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; margin-top:28px; }
+    .card { background:#fff; border:1px solid var(--border); border-radius:16px; padding:22px; }
+    .card h3 { font-size:17px; margin-bottom:6px; color:var(--primary); }
+    .card p { font-size:14px; color:var(--muted); }
+    footer { text-align:center; color:var(--muted); font-size:13px; padding:36px 0 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <div class="brand"><img class="logo" src="logo.png" alt="SkipQ Logo" /> SkipQ</div>
+      <a class="btn btn-w" style="border:1px solid var(--border)" href="/downloads/skipq-latest.apk">Download App</a>
+    </nav>
+    <section class="hero">
+      <span class="tag">Frictionless Retail Checkout</span>
+      <h1>Walk in. Scan. Pay via UPI. Skip the queue.</h1>
+      <p>SkipQ lets shoppers scan product barcodes on their phone, pay directly via UPI, show a rotating e-bill QR at the exit gate, and leave in seconds.</p>
+      <div class="btns">
+        <a class="btn btn-w" href="/downloads/skipq-latest.apk">Download Android APK</a>
+        <a class="btn btn-o" href="https://play.google.com/store/apps/details?id=in.skipq.skipq">Get it on Play Store</a>
+      </div>
+    </section>
+    <div class="grid">
+      <div class="card"><h3>1. Find Nearby Malls</h3><p>Turn on location to automatically discover participating supermarkets &amp; malls using SkipQ.</p></div>
+      <div class="card"><h3>2. Scan &amp; Pay via UPI</h3><p>Scan product barcodes, manage your cart, and pay instantly with GPay, PhonePe, or Paytm.</p></div>
+      <div class="card"><h3>3. Guard QR Verification</h3><p>Show the dynamic QR at the top of your e-bill. Once approved by the guard, walk straight out.</p></div>
+      <div class="card"><h3>4. For Malls &amp; Stores</h3><p>Connect your existing inventory API in minutes and create conflict-free guard logins from the Mall Backend.</p></div>
+    </div>
+    <footer>© 2027 SkipQ • skipq.com • <a href="/privacy.html" style="color:var(--primary)">Privacy Policy</a> • <a href="/terms.html" style="color:var(--primary)">Terms of Service</a></footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Copy this file to android/key.properties (NEVER commit key.properties or *.jks!)
+# Generate keystore with:
+# keytool -genkey -v -keystore skipq-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+storePassword=CHANGE_ME
+keyPassword=CHANGE_ME
+keyAlias=upload
+storeFile=../../skipq-upload.jks

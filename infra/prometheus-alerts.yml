@@ -1,0 +1,19 @@
+groups:
+  - name: skipq-api-latency
+    rules:
+      - alert: SkipQHighP95Latency
+        expr: histogram_quantile(0.95, sum(rate(skipq_http_request_duration_ms_bucket[5m])) by (le, route)) > 500
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SkipQ p95 API latency > 500ms on {{ $labels.route }}"
+          description: "95th percentile latency exceeded 500ms for 5 minutes."
+
+      - alert: SkipQHighErrorRate
+        expr: sum(rate(skipq_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(skipq_http_requests_total[5m])), 1) > 0.02
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SkipQ 5xx error rate > 2% — trigger automated rollback"

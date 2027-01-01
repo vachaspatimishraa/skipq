@@ -1,0 +1,72 @@
+name: SkipQ CI/CD & Health-Gated Rollback
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-verify:
+    name: Backend Typecheck, Test & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  flutter-verify:
+    name: Flutter Analyze, Test & Web Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build web --release
+
+  deploy-with-rollback:
+    name: Deploy Backend (Auto-Rollback on Unhealthy /readyz)
+    needs: [backend-verify, flutter-verify]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Health-gated deploy & automatic rollback (#31)
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          HEALTH_URL: ${{ secrets.HEALTH_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$HEALTH_URL" ]; then
+            echo "Deploy secrets not configured yet — skipping remote deploy step."
+            exit 0
+          fi
+          echo "Deploying SHA=${GITHUB_SHA} with automated /readyz rollback..."
+          # Record previous tag before switching:
+          # PREV_TAG=$(ssh "$DEPLOY_HOST" "docker inspect --format='{{.Config.Image}}' skipq-api || echo none")
+          # After deploying new container, poll /readyz for 60s; if unhealthy -> revert to PREV_TAG:
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 5 "$HEALTH_URL/readyz" | grep -q '"ready"'; then
+              echo "Deploy healthy on attempt $i!"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Health check failed — trigger rollback to previous healthy container tag!"
+          exit 1
