@@ -28,14 +28,21 @@ const envSchema = z.object({
   PAYMENT_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
 
   // Brevo free transactional email (300 emails/day free)
-  BREVO_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().email().optional(),
+  BREVO_API_KEY: z.string().optional().transform((v) => v?.trim() || undefined),
+  EMAIL_FROM: z.string().optional().transform((v) => {
+    const t = v?.trim();
+    if (!t) return undefined;
+    // Allow "SkipQ <you@example.com>" format as well as plain email
+    const match = t.match(/<([^>]+)>/);
+    const cleaned = (match ? match[1] : t).replace(/^['"]|['"]$/g, '').trim();
+    return cleaned.includes('@') ? cleaned : undefined;
+  }),
   EMAIL_FROM_NAME: z.string().default('SkipQ'),
 
   // Razorpay UPI payments (optional in showcase demo mode)
-  RAZORPAY_KEY_ID: z.string().optional(),
-  RAZORPAY_KEY_SECRET: z.string().optional(),
-  RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+  RAZORPAY_KEY_ID: z.string().optional().transform((v) => v?.trim() || undefined),
+  RAZORPAY_KEY_SECRET: z.string().optional().transform((v) => v?.trim() || undefined),
+  RAZORPAY_WEBHOOK_SECRET: z.string().optional().transform((v) => v?.trim() || undefined),
   ALLOW_DEMO_CHECKOUT: z
     .string()
     .optional()
@@ -46,8 +53,14 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => v === 'true'),
-  SUPER_ADMIN_EMAIL: z.string().email().optional(),
-  SUPER_ADMIN_PASSWORD: z.string().min(8).optional()
+  SUPER_ADMIN_EMAIL: z.string().optional().transform((v) => {
+    const t = v?.trim().replace(/^['"]|['"]$/g, '');
+    return t && t.includes('@') ? t : undefined;
+  }),
+  SUPER_ADMIN_PASSWORD: z.string().optional().transform((v) => {
+    const t = v?.trim();
+    return t && t.length >= 8 ? t : undefined;
+  })
 });
 
 export const config = envSchema.parse(process.env);
